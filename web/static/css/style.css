@@ -1,4 +1,4 @@
-/* ================= THEME VARIABLES ================= */
+/*  THEME VARIABLES  */
 :root,
 [data-theme="dark"] {
     --bg: #090a16;
@@ -41,7 +41,7 @@
     --shadow-card: 0 24px 60px rgba(20, 23, 43, 0.08);
 }
 
-/* ================= RESET & BASE ================= */
+/*  RESET & BASE  */
 *,
 *::before,
 *::after {
@@ -92,7 +92,7 @@ button {
     flex-shrink: 0;
 }
 
-/* ================= AMBIENT BACKGROUND ================= */
+/*  AMBIENT BACKGROUND  */
 .ambient-bg {
     position: fixed;
     inset: 0;
@@ -136,13 +136,13 @@ button {
     }
 }
 
-/* ================= THEME TOGGLE ICONS ================= */
+/*  THEME TOGGLE ICONS  */
 [data-theme="dark"] .icon-moon,
 [data-theme="light"] .icon-sun {
     display: none;
 }
 
-/* ================= BRAND ================= */
+/*  BRAND  */
 .brand {
     display: flex;
     align-items: center;
@@ -176,7 +176,7 @@ button {
     -webkit-text-fill-color: transparent;
 }
 
-/* ================= LOGIN VIEW ================= */
+/*  LOGIN VIEW  */
 .login {
     position: relative;
     z-index: 1;
@@ -396,7 +396,7 @@ button {
     transform: translateY(0);
 }
 
-/* ================= CHAT LAYOUT ================= */
+/*  CHAT LAYOUT  */
 .chat {
     position: relative;
     z-index: 1;
@@ -618,7 +618,7 @@ button {
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
-/* ================= MAIN CHAT AREA ================= */
+/*  MAIN CHAT AREA  */
 .main {
     display: flex;
     flex-direction: column;
@@ -770,7 +770,7 @@ button {
     align-items: center;
 }
 
-/* ================= COMPOSER ================= */
+/*  COMPOSER  */
 .composer {
     padding: 12px 24px 22px;
 }
@@ -828,7 +828,7 @@ button {
     transform: scale(0.96);
 }
 
-/* ================= SCROLLBAR ================= */
+/*  SCROLLBAR  */
 ::-webkit-scrollbar {
     width: 6px;
 }
@@ -842,7 +842,7 @@ button {
     display: none;
 }
 
-/* ================= RESPONSIVE ================= */
+/*  RESPONSIVE  */
 @media (max-width: 768px) {
     .chat {
         grid-template-columns: 1fr;
