@@ -50,6 +50,28 @@
         lastTypingSent: 0,
     };
 
+    /* ================= THEME HANDLING ================= */
+    function initTheme() {
+        const savedTheme = localStorage.getItem("gochat:theme");
+        const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+        const theme = savedTheme || (prefersLight ? "light" : "dark");
+        applyTheme(theme);
+
+        document.querySelectorAll(".theme-toggle").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const current = document.documentElement.getAttribute("data-theme");
+                const next = current === "dark" ? "light" : "dark";
+                applyTheme(next);
+                localStorage.setItem("gochat:theme", next);
+            });
+        });
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+    }
+
+    /* ================= DOM HELPERS ================= */
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -57,7 +79,6 @@
         return node;
     }
 
-    // Creates a placeholder that Lucide turns into an SVG icon.
     function icon(name) {
         const i = document.createElement("i");
         i.setAttribute("data-lucide", name);
@@ -77,7 +98,7 @@
         for (let i = 0; i < name.length; i++) {
             hash = name.charCodeAt(i) + ((hash << 5) - hash);
         }
-        return `hsl(${Math.abs(hash) % 360}, 60%, 52%)`;
+        return `hsl(${Math.abs(hash) % 360}, 65%, 52%)`;
     }
 
     function makeAvatar(name) {
@@ -105,6 +126,7 @@
         }
     }
 
+    /* ================= ROOMS & NAVIGATION ================= */
     async function loadRooms() {
         try {
             const res = await fetch("/api/rooms");
@@ -182,7 +204,6 @@
         return data.error || "Unable to join this room.";
     }
 
-    // Returns an error message, or null on success.
     async function enterRoom(room) {
         const error = await checkJoin(state.username, room);
         if (error) return error;
@@ -207,6 +228,7 @@
         refreshIcons();
     }
 
+    /* ================= WEBSOCKET & MESSAGING ================= */
     function connect() {
         const protocol = location.protocol === "https:" ? "wss" : "ws";
         const params = new URLSearchParams({
@@ -233,7 +255,6 @@
         };
 
         ws.onclose = () => {
-            // Ignore if this socket was replaced or closed on purpose.
             if (state.ws !== ws) return;
             setStatus("offline");
             scheduleReconnect();
@@ -382,6 +403,7 @@
         return false;
     }
 
+    /* ================= EVENT LISTENERS ================= */
     els.messageForm.addEventListener("submit", (e) => {
         e.preventDefault();
 
@@ -462,6 +484,8 @@
     els.menuBtn.addEventListener("click", openSidebar);
     els.overlay.addEventListener("click", closeSidebar);
 
+    /* ================= INIT ================= */
+    initTheme();
     els.usernameInput.value = localStorage.getItem("gochat:username") || "";
     refreshIcons();
     loadRooms();
