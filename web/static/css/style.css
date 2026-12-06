@@ -171,6 +171,7 @@ button {
     font-size: 20px;
     letter-spacing: -0.3px;
     background: linear-gradient(135deg, var(--text), var(--muted));
+    background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
