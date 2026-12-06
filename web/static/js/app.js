@@ -1,7 +1,7 @@
 (() => {
     "use strict";
 
-    // ---------- Helpers ----------
+    //  Helpers 
     const $ = (id) => document.getElementById(id);
 
     const ROOM_EMOJI = {
@@ -37,7 +37,7 @@
         status: $("conn-status"),
     };
 
-    // ---------- State ----------
+    //  State 
     const state = {
         username: "",
         room: "general",
@@ -46,11 +46,11 @@
         ws: null,
         retries: 0,
         reconnectTimer: null,
-        typingUsers: new Map(), // username -> timeout id
+        typingUsers: new Map(),
         lastTypingSent: 0,
     };
 
-    // ---------- DOM utilities ----------
+    //  DOM utilities 
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -89,7 +89,7 @@
         }
     }
 
-    // ---------- Rooms ----------
+    //  Rooms 
     async function loadRooms() {
         try {
             const res = await fetch("/api/rooms");
@@ -149,7 +149,7 @@
         if (error) addSystem(error);
     }
 
-    // ---------- Join logic ----------
+    //  Join logic 
     async function checkJoin(username, room) {
         const params = new URLSearchParams({ username, room });
         const res = await fetch("/api/check?" + params);
@@ -180,7 +180,7 @@
         els.meAvatar.style.background = colorFor(state.username);
     }
 
-    // ---------- WebSocket ----------
+    //  WebSocket 
     function connect() {
         const protocol = location.protocol === "https:" ? "wss" : "ws";
         const params = new URLSearchParams({
@@ -242,7 +242,7 @@
         els.status.textContent = labels[status];
     }
 
-    // ---------- Incoming messages ----------
+    //  Incoming messages 
     function handleMessage(msg) {
         switch (msg.type) {
             case "history":
@@ -297,7 +297,7 @@
         renderTyping();
     }
 
-    // ---------- Users list ----------
+    //  Users list 
     function renderUsers(users) {
         els.onlineCount.textContent = `${users.length} online`;
         els.userList.replaceChildren();
@@ -315,7 +315,7 @@
         });
     }
 
-    // ---------- Typing indicator ----------
+    //  Typing indicator 
     function showTyping(name) {
         if (name === state.username) return;
 
@@ -345,7 +345,7 @@
         }
     }
 
-    // ---------- Sending ----------
+    //  Sending 
     function send(payload) {
         if (state.ws && state.ws.readyState === WebSocket.OPEN) {
             state.ws.send(JSON.stringify(payload));
@@ -372,7 +372,7 @@
         }
     });
 
-    // ---------- Login / Leave ----------
+    //  Login / Leave 
     function showLoginError(text) {
         els.loginError.textContent = text;
         els.loginError.classList.remove("hidden");
@@ -418,7 +418,7 @@
         loadRooms();
     });
 
-    // ---------- Mobile sidebar ----------
+    //  Mobile sidebar 
     function openSidebar() {
         els.sidebar.classList.add("open");
         els.overlay.classList.add("show");
@@ -432,7 +432,7 @@
     els.menuBtn.addEventListener("click", openSidebar);
     els.overlay.addEventListener("click", closeSidebar);
 
-    // ---------- Init ----------
+    //  Init 
     els.usernameInput.value = localStorage.getItem("gochat:username") || "";
     loadRooms();
     setInterval(loadRooms, 5000);
