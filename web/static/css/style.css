@@ -52,7 +52,13 @@ button {
     font-size: 12px;
 }
 
-/*  Brand  */
+.lucide {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2;
+    flex-shrink: 0;
+}
+
 .brand {
     display: flex;
     align-items: center;
@@ -78,7 +84,6 @@ button {
     letter-spacing: 0.3px;
 }
 
-/*  Login  */
 .login {
     min-height: 100vh;
     display: flex;
@@ -102,9 +107,18 @@ button {
 }
 
 .login-card h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin-top: 28px;
     font-size: 26px;
     font-weight: 600;
+}
+
+.login-card h1 .lucide {
+    width: 26px;
+    height: 26px;
+    color: var(--warning);
 }
 
 .subtitle {
@@ -163,10 +177,6 @@ button {
     background: rgba(108, 92, 231, 0.18);
 }
 
-.room-card .room-emoji {
-    font-size: 20px;
-}
-
 .room-card .room-name {
     display: block;
     font-weight: 500;
@@ -177,6 +187,23 @@ button {
     display: block;
     font-size: 11px;
     color: var(--muted);
+}
+
+.room-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    color: var(--primary-2);
+    background: rgba(108, 92, 231, 0.18);
+}
+
+.room-item.active .room-icon,
+.room-card.active .room-icon {
+    color: #fff;
+    background: var(--primary);
 }
 
 .error {
@@ -207,7 +234,6 @@ button {
     box-shadow: 0 14px 30px rgba(108, 92, 231, 0.5);
 }
 
-/*  Chat layout  */
 .chat {
     display: grid;
     grid-template-columns: 300px 1fr;
@@ -215,7 +241,6 @@ button {
     height: 100dvh;
 }
 
-/*  Sidebar  */
 .sidebar {
     display: flex;
     flex-direction: column;
@@ -260,7 +285,7 @@ button {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 8px 12px;
     background: transparent;
     border: none;
     border-radius: 12px;
@@ -389,7 +414,6 @@ button {
     background: rgba(255, 255, 255, 0.06);
 }
 
-/*  Avatar  */
 .avatar {
     flex-shrink: 0;
     width: 36px;
@@ -402,7 +426,6 @@ button {
     color: #fff;
 }
 
-/*  Main  */
 .main {
     display: flex;
     flex-direction: column;
@@ -425,8 +448,29 @@ button {
     text-transform: capitalize;
 }
 
+.room-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.room-heading .room-icon {
+    width: 30px;
+    height: 30px;
+}
+
+.room-heading .lucide {
+    width: 16px;
+    height: 16px;
+}
+
 .menu-btn {
     display: none;
+}
+
+.menu-btn .lucide {
+    width: 20px;
+    height: 20px;
 }
 
 .messages {
@@ -515,7 +559,6 @@ button {
     color: var(--muted);
 }
 
-/*  Composer  */
 .composer {
     display: flex;
     gap: 12px;
@@ -550,11 +593,15 @@ button {
     transition: transform 0.15s;
 }
 
+.send-btn .lucide {
+    width: 20px;
+    height: 20px;
+}
+
 .send-btn:hover {
     transform: scale(1.06);
 }
 
-/*  Scrollbar  */
 ::-webkit-scrollbar {
     width: 8px;
 }
@@ -564,12 +611,10 @@ button {
     border-radius: 8px;
 }
 
-/*  Overlay (mobile)  */
 .overlay {
     display: none;
 }
 
-/*  Responsive  */
 @media (max-width: 768px) {
     .chat {
         grid-template-columns: 1fr;
