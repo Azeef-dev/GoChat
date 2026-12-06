@@ -13,12 +13,24 @@ import (
 	"gochat/internal/chat"
 	"gochat/internal/config"
 	"gochat/internal/server"
+	"gochat/internal/store"
 )
 
 func main() {
 	cfg := config.Load()
 
-	hub := chat.NewHub(cfg.Rooms)
+	db, err := store.Open(cfg.DBPath)
+	if err != nil {
+		log.Fatalf("database error: %v", err)
+	}
+	defer db.Close()
+
+	background, stopBackground := context.WithCancel(context.Background())
+	defer stopBackground()
+
+	go db.RunRetention(background, time.Hour, cfg.MessageRetention)
+
+	hub := chat.NewHub(cfg.Rooms, db)
 	go hub.Run()
 
 	srv := server.New(cfg, hub)
