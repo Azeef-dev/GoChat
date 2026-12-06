@@ -40,18 +40,21 @@ func newTestClient(h *Hub, name, room string) *Client {
 
 // drain reads everything currently waiting in the client's send queue.
 func drain(c *Client) []Message {
-	var out []Message
-	for {
-		select {
-		case data := <-c.send:
-			var m Message
-			if err := json.Unmarshal(data, &m); err == nil {
-				out = append(out, m)
-			}
-		default:
-			return out
-		}
-	}
+    var msgs []Message
+    for {
+        select {
+        case data, ok := <-c.send:
+            if !ok {
+                return msgs
+            }
+            var m Message
+            if err := json.Unmarshal(data, &m); err == nil {
+                msgs = append(msgs, m)
+            }
+        default:
+            return msgs
+        }
+    }
 }
 
 func chatMessage(room, user, content string) Message {
