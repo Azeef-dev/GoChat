@@ -50,7 +50,7 @@
         lastTypingSent: 0,
     };
 
-    /* ================= THEME HANDLING ================= */
+    /*  THEME HANDLING  */
     function initTheme() {
         const savedTheme = localStorage.getItem("gochat:theme");
         const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
@@ -71,7 +71,7 @@
         document.documentElement.setAttribute("data-theme", theme);
     }
 
-    /* ================= DOM HELPERS ================= */
+    /*  DOM HELPERS  */
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
@@ -126,7 +126,7 @@
         }
     }
 
-    /* ================= ROOMS & NAVIGATION ================= */
+    /*  ROOMS & NAVIGATION  */
     async function loadRooms() {
         try {
             const res = await fetch("/api/rooms");
@@ -228,7 +228,7 @@
         refreshIcons();
     }
 
-    /* ================= WEBSOCKET & MESSAGING ================= */
+    /*  WEBSOCKET & MESSAGING  */
     function connect() {
         const protocol = location.protocol === "https:" ? "wss" : "ws";
         const params = new URLSearchParams({
@@ -403,7 +403,7 @@
         return false;
     }
 
-    /* ================= EVENT LISTENERS ================= */
+    /*  EVENT LISTENERS  */
     els.messageForm.addEventListener("submit", (e) => {
         e.preventDefault();
 
