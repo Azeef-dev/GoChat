@@ -7,6 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/gorilla/websocket"
+
+	"gochat/internal/ratelimit"
 )
 
 const (
@@ -15,6 +17,10 @@ const (
 	pingPeriod       = (pongWait * 9) / 10
 	maxMessageSize   = 4096
 	maxContentLength = 1000
+
+	// Every user may send 5 messages per second, with a burst of 10.
+	messageRate  = 5.0
+	messageBurst = 10
 )
 
 // Client represents a single connected user.
@@ -71,6 +77,9 @@ func (c *Client) readPump() {
 		return nil
 	})
 
+	// Only this goroutine touches the bucket, so no lock is needed.
+	bucket := ratelimit.NewBucket(messageRate, messageBurst, time.Now())
+
 	for {
 		_, raw, err := c.conn.ReadMessage()
 		if err != nil {
@@ -80,6 +89,13 @@ func (c *Client) readPump() {
 		var in IncomingMessage
 		if err := json.Unmarshal(raw, &in); err != nil {
 			continue // ignore malformed payloads
+		}
+
+		if !bucket.Allow(time.Now()) {
+			if in.Type == TypeChat {
+				c.enqueue(systemMessage(c.room, "You are sending messages too fast. Please slow down."))
+			}
+			continue
 		}
 
 		switch in.Type {
