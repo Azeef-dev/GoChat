@@ -1,16 +1,16 @@
 (() => {
     "use strict";
 
-    //  Helpers 
     const $ = (id) => document.getElementById(id);
 
-    const ROOM_EMOJI = {
-        general: "💬",
-        tech: "💻",
-        gaming: "🎮",
-        random: "🎲",
+    const ROOM_ICONS = {
+        general: "message-circle",
+        tech: "code",
+        gaming: "gamepad-2",
+        random: "dices",
     };
 
+    const DEFAULT_ICON = "hash";
     const USERNAME_REGEX = /^[A-Za-z0-9_]{2,20}$/;
 
     const els = {
@@ -23,6 +23,7 @@
         roomList: $("room-list"),
         userList: $("user-list"),
         roomTitle: $("room-title"),
+        roomIcon: $("room-icon"),
         onlineCount: $("online-count"),
         messages: $("messages"),
         typing: $("typing"),
@@ -37,7 +38,6 @@
         status: $("conn-status"),
     };
 
-    //  State 
     const state = {
         username: "",
         room: "general",
@@ -50,12 +50,26 @@
         lastTypingSent: 0,
     };
 
-    //  DOM utilities 
     function el(tag, className, text) {
         const node = document.createElement(tag);
         if (className) node.className = className;
         if (text !== undefined) node.textContent = text;
         return node;
+    }
+
+    // Creates a placeholder that Lucide turns into an SVG icon.
+    function icon(name) {
+        const i = document.createElement("i");
+        i.setAttribute("data-lucide", name);
+        return i;
+    }
+
+    function iconFor(roomName) {
+        return ROOM_ICONS[roomName] || DEFAULT_ICON;
+    }
+
+    function refreshIcons() {
+        if (window.lucide) window.lucide.createIcons();
     }
 
     function colorFor(name) {
@@ -83,13 +97,14 @@
         const box = els.messages;
         const nearBottom =
             box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+
         box.appendChild(node);
+
         if (force || nearBottom) {
             box.scrollTop = box.scrollHeight;
         }
     }
 
-    //  Rooms 
     async function loadRooms() {
         try {
             const res = await fetch("/api/rooms");
@@ -101,37 +116,44 @@
     }
 
     function renderRooms() {
-        // Login screen room cards
         els.roomGrid.replaceChildren();
+
         state.rooms.forEach((room) => {
             const card = el("button", "room-card");
             card.type = "button";
             if (room.name === state.selectedRoom) card.classList.add("active");
 
-            const emoji = el("span", "room-emoji", ROOM_EMOJI[room.name] || "💬");
+            const iconBox = el("span", "room-icon");
+            iconBox.appendChild(icon(iconFor(room.name)));
+
             const info = el("div");
             info.append(
                 el("span", "room-name", room.name),
                 el("span", "room-users", `${room.users} online`)
             );
-            card.append(emoji, info);
+
+            card.append(iconBox, info);
 
             card.addEventListener("click", () => {
                 state.selectedRoom = room.name;
                 renderRooms();
             });
+
             els.roomGrid.appendChild(card);
         });
 
-        // Sidebar room list
         els.roomList.replaceChildren();
+
         state.rooms.forEach((room) => {
             const item = el("button", "room-item");
             item.type = "button";
             if (room.name === state.room) item.classList.add("active");
 
+            const iconBox = el("span", "room-icon");
+            iconBox.appendChild(icon(iconFor(room.name)));
+
             item.append(
-                el("span", "room-emoji", ROOM_EMOJI[room.name] || "💬"),
+                iconBox,
                 el("span", "room-name", room.name),
                 el("span", "badge", String(room.users))
             );
@@ -139,6 +161,8 @@
             item.addEventListener("click", () => switchRoom(room.name));
             els.roomList.appendChild(item);
         });
+
+        refreshIcons();
     }
 
     async function switchRoom(name) {
@@ -149,7 +173,6 @@
         if (error) addSystem(error);
     }
 
-    //  Join logic 
     async function checkJoin(username, room) {
         const params = new URLSearchParams({ username, room });
         const res = await fetch("/api/check?" + params);
@@ -174,13 +197,16 @@
     }
 
     function updateHeader() {
-        els.roomTitle.textContent = `${ROOM_EMOJI[state.room] || "#"} ${state.room}`;
+        els.roomTitle.textContent = state.room;
+        els.roomIcon.replaceChildren(icon(iconFor(state.room)));
+
         els.meName.textContent = state.username;
         els.meAvatar.textContent = state.username.charAt(0).toUpperCase();
         els.meAvatar.style.background = colorFor(state.username);
+
+        refreshIcons();
     }
 
-    //  WebSocket 
     function connect() {
         const protocol = location.protocol === "https:" ? "wss" : "ws";
         const params = new URLSearchParams({
@@ -216,6 +242,7 @@
 
     function closeSocket() {
         clearTimeout(state.reconnectTimer);
+
         if (state.ws) {
             const old = state.ws;
             state.ws = null;
@@ -227,6 +254,7 @@
         if (state.retries === 0) {
             addSystem("Connection lost. Trying to reconnect...");
         }
+
         const delay = Math.min(1000 * 2 ** state.retries, 10000);
         state.retries++;
         state.reconnectTimer = setTimeout(connect, delay);
@@ -238,11 +266,11 @@
             offline: "Offline",
             connecting: "Connecting",
         };
+
         els.status.className = `status ${status}`;
         els.status.textContent = labels[status];
     }
 
-    //  Incoming messages 
     function handleMessage(msg) {
         switch (msg.type) {
             case "history":
@@ -275,6 +303,7 @@
 
         const body = el("div", "msg-body");
         const meta = el("div", "msg-meta");
+
         if (!mine) meta.appendChild(el("span", "msg-name", msg.username));
         meta.appendChild(el("span", "msg-time", formatTime(msg.timestamp)));
 
@@ -292,12 +321,12 @@
         els.messages.replaceChildren();
         els.userList.replaceChildren();
         els.onlineCount.textContent = "0 online";
+
         state.typingUsers.forEach((timer) => clearTimeout(timer));
         state.typingUsers.clear();
         renderTyping();
     }
 
-    //  Users list 
     function renderUsers(users) {
         els.onlineCount.textContent = `${users.length} online`;
         els.userList.replaceChildren();
@@ -310,12 +339,12 @@
             if (name === state.username) {
                 li.appendChild(el("span", "you-tag", "(you)"));
             }
+
             li.appendChild(el("span", "dot"));
             els.userList.appendChild(li);
         });
     }
 
-    //  Typing indicator 
     function showTyping(name) {
         if (name === state.username) return;
 
@@ -345,7 +374,6 @@
         }
     }
 
-    //  Sending 
     function send(payload) {
         if (state.ws && state.ws.readyState === WebSocket.OPEN) {
             state.ws.send(JSON.stringify(payload));
@@ -356,6 +384,7 @@
 
     els.messageForm.addEventListener("submit", (e) => {
         e.preventDefault();
+
         const content = els.messageInput.value.trim();
         if (!content) return;
 
@@ -366,13 +395,13 @@
 
     els.messageInput.addEventListener("input", () => {
         const now = Date.now();
+
         if (now - state.lastTypingSent > 2000) {
             state.lastTypingSent = now;
             send({ type: "typing" });
         }
     });
 
-    //  Login / Leave 
     function showLoginError(text) {
         els.loginError.textContent = text;
         els.loginError.classList.remove("hidden");
@@ -383,6 +412,7 @@
         els.loginError.classList.add("hidden");
 
         const username = els.usernameInput.value.trim();
+
         if (!USERNAME_REGEX.test(username)) {
             showLoginError(
                 "Username must be 2-20 characters (letters, numbers, underscore)."
@@ -413,12 +443,12 @@
         closeSocket();
         clearChat();
         closeSidebar();
+
         els.chatView.classList.add("hidden");
         els.loginView.classList.remove("hidden");
         loadRooms();
     });
 
-    //  Mobile sidebar 
     function openSidebar() {
         els.sidebar.classList.add("open");
         els.overlay.classList.add("show");
@@ -432,8 +462,8 @@
     els.menuBtn.addEventListener("click", openSidebar);
     els.overlay.addEventListener("click", closeSidebar);
 
-    //  Init 
     els.usernameInput.value = localStorage.getItem("gochat:username") || "";
+    refreshIcons();
     loadRooms();
     setInterval(loadRooms, 5000);
 })();
