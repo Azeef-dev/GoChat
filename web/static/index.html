@@ -1,63 +1,88 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GoChat - Real-time Chat</title>
+    <title>GoChat — Real-time Chat</title>
 
     <link rel="icon" href="data:," />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
         rel="stylesheet" />
     <link rel="stylesheet" href="/css/style.css" />
 </head>
 
 <body>
+    <!-- Ambient Background Orbs -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+    </div>
 
+    <!-- LOGIN VIEW -->
     <main id="login-view" class="login">
         <div class="login-card">
-            <div class="brand">
-                <div class="brand-logo">G</div>
-                <span class="brand-name">GoChat</span>
+            <div class="login-top-bar">
+                <div class="brand">
+                    <div class="brand-logo">
+                        <i data-lucide="zap"></i>
+                    </div>
+                    <span class="brand-name">GoChat</span>
+                </div>
+
+                <button type="button" class="icon-btn theme-toggle" aria-label="Toggle theme" title="Switch Theme">
+                    <i data-lucide="sun" class="icon-sun"></i>
+                    <i data-lucide="moon" class="icon-moon"></i>
+                </button>
             </div>
 
-            <h1>Welcome <i data-lucide="hand"></i></h1>
-            <p class="subtitle">Pick a username and jump into a room.</p>
+            <h1>Welcome back <span class="wave">👋</span></h1>
+            <p class="subtitle">Pick a username and jump into a live room.</p>
 
             <form id="login-form" autocomplete="off" novalidate>
                 <label for="username">Username</label>
-                <input id="username" type="text" placeholder="e.g. ali_khan" maxlength="20" required />
+                <div class="input-wrapper">
+                    <i data-lucide="at-sign" class="input-icon"></i>
+                    <input id="username" type="text" placeholder="e.g. ali_khan" maxlength="20" required />
+                </div>
 
                 <label>Choose a room</label>
                 <div id="room-grid" class="room-grid"></div>
 
                 <p id="login-error" class="error hidden"></p>
 
-                <button type="submit" class="btn-primary">Join chat</button>
+                <button type="submit" class="btn-primary">
+                    <span>Join Chat</span>
+                    <i data-lucide="arrow-right"></i>
+                </button>
             </form>
         </div>
     </main>
 
+    <!-- CHAT VIEW -->
     <div id="chat-view" class="chat hidden">
         <div id="overlay" class="overlay"></div>
 
         <aside id="sidebar" class="sidebar">
             <div class="sidebar-top">
                 <div class="brand">
-                    <div class="brand-logo">G</div>
+                    <div class="brand-logo">
+                        <i data-lucide="zap"></i>
+                    </div>
                     <span class="brand-name">GoChat</span>
                 </div>
             </div>
 
             <div class="sidebar-section">
-                <h3 class="section-title">Rooms</h3>
+                <h3 class="section-title">Channels</h3>
                 <div id="room-list" class="room-list"></div>
             </div>
 
             <div class="sidebar-section grow">
-                <h3 class="section-title">Online now</h3>
+                <h3 class="section-title">Online Members</h3>
                 <ul id="user-list" class="user-list"></ul>
             </div>
 
@@ -67,7 +92,7 @@
                     <span id="me-name" class="me-name"></span>
                     <span id="conn-status" class="status connecting">Connecting</span>
                 </div>
-                <button id="leave-btn" class="icon-btn" title="Leave chat" aria-label="Leave chat">
+                <button id="leave-btn" class="icon-btn danger-hover" title="Leave chat" aria-label="Leave chat">
                     <i data-lucide="log-out"></i>
                 </button>
             </div>
@@ -75,15 +100,24 @@
 
         <section class="main">
             <header class="chat-header">
-                <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open menu">
-                    <i data-lucide="menu"></i>
-                </button>
-                <div>
-                    <h2 class="room-heading">
-                        <span id="room-icon" class="room-icon"></span>
-                        <span id="room-title">general</span>
-                    </h2>
-                    <p id="online-count" class="muted">0 online</p>
+                <div class="header-left">
+                    <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open menu">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div>
+                        <h2 class="room-heading">
+                            <span id="room-icon" class="room-icon"></span>
+                            <span id="room-title">general</span>
+                        </h2>
+                        <p id="online-count" class="muted">0 online</p>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <button type="button" class="icon-btn theme-toggle" aria-label="Toggle theme" title="Switch Theme">
+                        <i data-lucide="sun" class="icon-sun"></i>
+                        <i data-lucide="moon" class="icon-moon"></i>
+                    </button>
                 </div>
             </header>
 
@@ -92,10 +126,12 @@
             <div id="typing" class="typing"></div>
 
             <form id="message-form" class="composer" autocomplete="off">
-                <input id="message-input" type="text" placeholder="Write a message..." maxlength="1000" />
-                <button type="submit" class="send-btn" aria-label="Send message">
-                    <i data-lucide="send"></i>
-                </button>
+                <div class="composer-box">
+                    <input id="message-input" type="text" placeholder="Write a message..." maxlength="1000" />
+                    <button type="submit" class="send-btn" aria-label="Send message">
+                        <i data-lucide="send"></i>
+                    </button>
+                </div>
             </form>
         </section>
     </div>
