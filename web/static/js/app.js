@@ -484,7 +484,7 @@
     els.menuBtn.addEventListener("click", openSidebar);
     els.overlay.addEventListener("click", closeSidebar);
 
-    /* ================= INIT ================= */
+    /*  INIT  */
     initTheme();
     els.usernameInput.value = localStorage.getItem("gochat:username") || "";
     refreshIcons();
