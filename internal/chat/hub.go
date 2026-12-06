@@ -1,14 +1,29 @@
 package chat
 
 import (
+	"context"
 	"encoding/json"
+	"log"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
-const maxHistory = 50
+const (
+	maxHistory       = 50
+	persistQueueSize = 256
+	loadTimeout      = 5 * time.Second
+	saveTimeout      = 3 * time.Second
+)
+
+// MessageStore is anything that can keep chat messages (for example SQLite).
+// The hub only knows this interface, so tests can use a fake store.
+type MessageStore interface {
+	Save(ctx context.Context, msg Message) error
+	Recent(ctx context.Context, room string, limit int) ([]Message, error)
+}
 
 // Room keeps the connected clients and recent history of a chat room.
 type Room struct {
@@ -30,6 +45,14 @@ type RoomInfo struct {
 	Users int    `json:"users"`
 }
 
+// Stats is a small snapshot of the server state (used by /api/stats).
+type Stats struct {
+	Uptime       string `json:"uptime"`
+	Rooms        int    `json:"rooms"`
+	OnlineUsers  int    `json:"online_users"`
+	MessagesSent int64  `json:"messages_sent"`
+}
+
 // Hub manages all rooms and routes messages between clients.
 type Hub struct {
 	mu         sync.RWMutex
@@ -37,19 +60,46 @@ type Hub struct {
 	register   chan *Client
 	unregister chan *Client
 	broadcast  chan Message
+
+	store        MessageStore
+	persist      chan Message
+	startedAt    time.Time
+	messagesSent atomic.Int64
 }
 
 // NewHub creates a hub with a fixed list of rooms.
-func NewHub(roomNames []string) *Hub {
+// The store is optional: pass nil to keep everything in memory only.
+func NewHub(roomNames []string, store MessageStore) *Hub {
 	h := &Hub{
 		rooms:      make(map[string]*Room),
 		register:   make(chan *Client),
 		unregister: make(chan *Client),
 		broadcast:  make(chan Message, 256),
+		store:      store,
+		startedAt:  time.Now(),
 	}
 
 	for _, name := range roomNames {
-		h.rooms[name] = newRoom(name)
+		room := newRoom(name)
+
+		if store != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), loadTimeout)
+			history, err := store.Recent(ctx, name, maxHistory)
+			cancel()
+
+			if err != nil {
+				log.Printf("could not load history for room %q: %v", name, err)
+			} else {
+				room.history = history
+			}
+		}
+
+		h.rooms[name] = room
+	}
+
+	if store != nil {
+		h.persist = make(chan Message, persistQueueSize)
+		go h.persistLoop()
 	}
 
 	return h
@@ -66,6 +116,29 @@ func (h *Hub) Run() {
 		case msg := <-h.broadcast:
 			h.handleBroadcast(msg)
 		}
+	}
+}
+
+// persistLoop saves messages in the background so a slow disk never blocks the chat.
+func (h *Hub) persistLoop() {
+	for msg := range h.persist {
+		ctx, cancel := context.WithTimeout(context.Background(), saveTimeout)
+		if err := h.store.Save(ctx, msg); err != nil {
+			log.Printf("could not save message: %v", err)
+		}
+		cancel()
+	}
+}
+
+func (h *Hub) enqueuePersist(msg Message) {
+	if h.persist == nil {
+		return
+	}
+
+	select {
+	case h.persist <- msg:
+	default:
+		log.Printf("save queue is full, message from %q was not stored", msg.Username)
 	}
 }
 
@@ -108,6 +181,24 @@ func (h *Hub) Rooms() []RoomInfo {
 
 	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 	return list
+}
+
+// Stats returns a snapshot of uptime, online users and sent messages.
+func (h *Hub) Stats() Stats {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	online := 0
+	for _, room := range h.rooms {
+		online += len(room.clients)
+	}
+
+	return Stats{
+		Uptime:       time.Since(h.startedAt).Round(time.Second).String(),
+		Rooms:        len(h.rooms),
+		OnlineUsers:  online,
+		MessagesSent: h.messagesSent.Load(),
+	}
 }
 
 func (h *Hub) handleRegister(c *Client) {
@@ -169,6 +260,9 @@ func (h *Hub) handleBroadcast(msg Message) {
 		if len(room.history) > maxHistory {
 			room.history = room.history[len(room.history)-maxHistory:]
 		}
+
+		h.messagesSent.Add(1)
+		h.enqueuePersist(msg)
 	}
 
 	h.sendToRoom(room, msg)
